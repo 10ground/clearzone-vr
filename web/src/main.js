@@ -354,6 +354,13 @@ function useModel(gltf) {
     const g = new THREE.Mesh(front, glass); g.name = 'glass'; g.renderOrder = 2; m.parent.add(g);
   }
   for (const m of meshes(parts.lens)) if (m.material.name === 'Optical smoke') { m.material = glass.clone(); m.material.color.set('#3c7fa0'); m.material.opacity = .5; } else if (m.material.name === 'Copper') m.visible = false;
+  { // 위치 인식 카메라: 고글 앞 가운데 위. 패널 모서리 표시만 읽는다
+    root.updateMatrixWorld(true); const hit = new THREE.Raycaster(), top = new THREE.Box3().setFromObject(parts.visor).max.y;
+    const solid = meshes(parts.visor).filter(m => m.visible); solid.forEach(m => { m.material.side = THREE.DoubleSide; });
+    let p = null; for (let y = top - .007; !p && y > top - .04; y -= .002) { hit.set(V(0, y, .5), V(0, 0, -1)); p = hit.intersectObjects(solid)[0]?.point; }
+    const eye = new THREE.Group(); eye.name = 'tracker'; parts.visor.add(eye); eye.position.copy(parts.visor.worldToLocal(p.clone())); parts.tracker = eye;
+    add(eye, rbox(.026, .013, .008, .004), M.dark, at(0, 0, .002)); add(eye, new THREE.CylinderGeometry(.0045, .0045, .003, 24), M.steel, at(0, 0, .0065, Math.PI / 2)); add(eye, new THREE.CylinderGeometry(.0034, .0034, .0036, 24), M.panel, at(0, 0, .0067, Math.PI / 2));
+  }
   const sr = new THREE.Group(); sr.name = 'shield_R'; sr.position.copy(parts.shield.position); root.add(sr); parts.shield_R = sr;
   for (const m of meshes(parts.shield)) { const [l, r] = split(m.geometry, c => c.x > 0); m.geometry = l; sr.add(new THREE.Mesh(r, m.material)); }
   for (const k in parts) home[k] = parts[k].position.clone();
@@ -380,11 +387,11 @@ const near = (k, x, y, z) => () => parts[k].getWorldPosition(V(0, 0, 0)).add(V(x
 // ── 기기 장면: 화살표로 넘겨 보는 제품들 ──
 const gears = [
   { name: '헤드셋·고글', pos: [60.5, .24, .92], look: [60, -.03, .03], explode: true,
-    title: '헤드셋과 고글', desc: '앞면은 비치고 코와 입은 열려 있습니다. 헤드셋은 듣기 시험과 귀 안 이어폰 감지에 함께 씁니다. 감지 방식은 검토 중입니다.',
-    labels: [['비치는 앞면', near('visor', -.05, 0, .055)], ['렌즈', near('lens', .035, .012, 0), 1], ['얼굴 패드', near('face_pad', .068, .02, 0), 1], ['머리띠', () => parts.shell.getWorldPosition(V(0, 0, 0)).add(V(0, .046, 0))], ['듣기용 귀 덮개', 'ear_L'], ['차폐층', near('shield', .1, .03, 0), 1], ['귀 감지 센서', near('sensor_L', 0, -.025, 0), 1], ['연결선', 'cable']] },
+    title: '헤드셋과 고글', desc: '앞의 작은 카메라는 패널 모서리 표시를 읽어 문제 위치를 맞춥니다. 패널은 빈 판이라 문제는 찍히지 않습니다. 안쪽 렌즈에는 도수를 넣을 수 있습니다.',
+    labels: [['위치 인식 카메라', () => parts.tracker.getWorldPosition(V(0, 0, 0)).add(V(0, .004, .006))], ['비치는 앞면', near('visor', -.05, 0, .055)], ['도수를 넣는 렌즈', near('lens', .035, .012, 0), 1], ['얼굴 패드', near('face_pad', .068, .02, 0), 1], ['머리띠', () => parts.shell.getWorldPosition(V(0, 0, 0)).add(V(0, .046, 0))], ['듣기용 귀 덮개', 'ear_L'], ['차폐층', near('shield', .1, .03, 0), 1], ['귀 감지 센서', near('sensor_L', 0, -.025, 0), 1], ['연결선', 'cable']] },
   { name: '무광 패널', pos: [60.06, .5, 1.72], look: [60, .035, 0], fold: true,
     title: '접으면 평평한 무광 패널', desc: '두께 4mm의 빈 판입니다. 뒷면 날개를 펼치면 받침이 되고, 접으면 평평해져 그대로 쌓아 옮깁니다. 문제는 고글 안에서만 이 판 위에 나타납니다.',
-    labels: [['앞면', () => V(59.71, .03, .02), () => fold > .5], ['뒷면', () => V(60.42, .1, -.03)], ['펼치는 받침', () => V(60.3, -.05, .1), () => fold > .4], ['접힌 받침', () => V(60.29, -.05, .03), () => fold < .45], ['10장을 쌓아도 약 4cm', () => V(59.71, -.098, 0), () => fold < .98]] },
+    labels: [['위치를 맞추는 모서리 표시', () => V(59.91, .119, -.073), () => fold > .5], ['앞면', () => V(59.71, .03, .02), () => fold > .5], ['뒷면', () => V(60.42, .1, -.03)], ['펼치는 받침', () => V(60.3, -.05, .1), () => fold > .4], ['접힌 받침', () => V(60.29, -.05, .03), () => fold < .45], ['10장을 쌓아도 약 4cm', () => V(59.71, -.098, 0), () => fold < .98]] },
   { name: '전원·분배 장치', pos: [60.28, .4, .74], look: [60.03, -.03, 0],
     title: '전원·분배 장치', desc: '220V는 여기까지만 들어옵니다. 앞면 포트에 첫 분배기를 꽂고, 뒤쪽에는 미니PC 같은 연산 장치를 연결합니다.',
     labels: [['분배기 포트', () => V(60.03, .012, .067)], ['220V 전원선', () => V(60.2, .006, .008)], ['미니PC 연결', () => V(59.95, .012, -.09)]] },
@@ -435,7 +442,7 @@ const views = {
   wire: { name: '배선', fov: 38, pos: [-4.3, 1.75, 2.9], look: [-2.3, .6, .35], wires: true,
     labels: [['좌석 분배기', () => V(sx, .725, ROWS[2] - .05)], ['다음 분배기로', () => V(sx, .715, ROWS[1] + .15)]] },
   rack: { name: '연산 장치', fov: 38, pos: [-4.05, 1.4, -1.3], look: [-3.0, .62, -2.6], wires: true,
-    title: '작은 장치 한 대로 시험실 전체를', desc: '좌석에는 영상이 아니라 정지된 문제 한 장만 보냅니다. 연산 장치는 고개 각도에 맞춰 띄울 위치를 계산하고 답안을 모읍니다.',
+    title: '작은 장치 한 대로 시험실 전체를', desc: '좌석에는 영상이 아니라 정지된 문제 한 장만 보냅니다. 연산 장치는 고글 카메라가 읽은 패널 위치에 맞춰 문제를 띄우고 답안을 모읍니다.',
     labels: [['연산 장치(미니PC 등)', () => V(RACK.x - .15, TOP + .066, RACK.z + .02)], ['전원·분배 장치', () => V(RACK.x + .13, TOP + .05, RACK.z - .02)], ['벽 콘센트 220V', () => V(OUTLET.x, OUTLET.y + .05, OUTLET.z)], ['분배기', splitter]] },
   seat: { name: '좌석', fov: 36, pos: [S.x - 1.55, 1.7, S.z - .3], look: [S.x - .08, .8, S.z + .12], ar: true,
     title: '밖에서 보면 빈 패널', desc: '문제는 고글 안에만 나타납니다. 응시자는 앞이 비치는 고글로 연습장을 직접 보며 풉니다.',
