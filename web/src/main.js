@@ -75,14 +75,12 @@ const limb = (a, b, r, m, worn) => {
 // ── 공용 부품: put(형상, 재질, 위치)으로 시험실과 기기 장면에 똑같이 놓는다 ──
 const UNIT = .26, TOPS = [-.055, 0, .055]; // 분배기 길이, 윗면 포트 위치
 const END = at(UNIT / 2, 0, 0, 0, 0, -Math.PI / 2).multiply(at(0, 0, 0, 0, Math.PI / 2)), topPort = i => at(TOPS[i], .0225, 0);
-// 전원·데이터 겸용 USB-C 포트. 모든 기기가 같은 모양을 쓴다(220V 콘센트가 아님). +Y가 꽂는 방향
-const oval = (r, len, h) => new THREE.CapsuleGeometry(r, len, 8, 20).rotateZ(Math.PI / 2).scale(1, h / r, 1); // 납작한 타원 단자
+// 전원·데이터 겸용 전용 포트. 모든 기기가 같은 모양을 쓴다(220V 콘센트가 아님). +Y가 꽂는 방향
 function port(put, m) {
-  put(oval(.0062, .013, .0014), M.steel, m.clone()); put(oval(.0048, .013, .0022), M.panel, m.clone()); put(rbox(.012, .0056, .0018, .0005), M.copper, m.clone());
+  for (const [w, h, d, c] of [[.042, .003, .028, M.steel], [.034, .0045, .02, M.panel], [.024, .0055, .004, M.copper]]) put(rbox(w, h, d, .0015), c, m.clone());
 }
 function plug(put, m) {
-  put(oval(.0042, .0125, .009), M.steel, m.clone().multiply(at(0, -.004, 0)));
-  put(rbox(.032, .034, .022, .005), M.dark, m.clone().multiply(at(0, .019, 0))); put(rbox(.034, .005, .024, .002), M.copper, m.clone().multiply(at(0, .009, 0)));
+  put(rbox(.036, .034, .024, .005), M.dark, m.clone().multiply(at(0, .019, 0))); put(rbox(.038, .005, .026, .002), M.copper, m.clone().multiply(at(0, .009, 0)));
 }
 // 분배기: 케이블 1개(-X)와 같은 포트 4개(+X 끝 1, 윗면 3)
 function unit(put, m) {
@@ -398,8 +396,8 @@ const gears = [
     title: '전원·분배 장치', desc: '220V는 여기까지만 들어옵니다. 앞면 포트에 첫 분배기를 꽂고, 뒤쪽에는 미니PC 같은 연산 장치를 연결합니다.',
     labels: [['분배기 포트', () => V(60.03, .012, .067)], ['220V 전원선', () => V(60.2, .006, .008)], ['미니PC 연결', () => V(59.95, .012, -.09)]] },
   { name: '분배기', pos: [59.95, .72, 1.12], look: [60.05, -.03, .02],
-    title: '분배기 하나로 모두 연결', desc: '케이블 1개와 똑같은 USB-C 포트 4개가 있습니다. 다음 분배기, 옆 열, 고글, 키패드를 어느 포트에 꽂아도 되고, 등록된 기기만 작동합니다.',
-    labels: [['앞 분배기에 꽂는 케이블', () => V(59.71, .02, .12)], ['모두 USB-C 포트', () => V(59.92, .025, 0)], ['다음 분배기', () => V(60.32, .025, -.06)]] },
+    title: '분배기 하나로 모두 연결', desc: '케이블 1개와 똑같은 포트 4개가 있습니다. 다음 분배기, 옆 열, 고글, 키패드를 어느 포트에 꽂아도 됩니다.',
+    labels: [['앞 분배기에 꽂는 케이블', () => V(59.71, .02, .12)], ['모두 같은 포트', () => V(59.92, .025, 0)], ['다음 분배기', () => V(60.32, .025, -.06)]] },
 ];
 let fold = 0, foldPanel;
 for (const e of gears) { e.g = new THREE.Group(); device.add(e.g); }
@@ -427,7 +425,7 @@ for (const e of gears) { e.g = new THREE.Group(); device.add(e.g); }
   const e = V(-UNIT / 2 - .02, 0, 0).applyMatrix4(b);
   tube(u, [V(.07, 0, 0), V(.13, 0, 0), e.clone().add(V(-.04, 0, .007)), e], .0095, M.cable, .03);
   tube(u, [V(-.22, 0, 0), V(-.37, 0, 0), V(-.42, 0, .12), V(-.3, 0, .12)], .0095, M.cable, .06);
-  plug(into(u), at(-.265, 0, .12, 0, 0, Math.PI / 2).multiply(at(0, 0, 0, 0, Math.PI / 2)));
+  plug(into(u), at(-.265, 0, .12).multiply(at(0, 0, 0, 0, 0, -Math.PI / 2)).multiply(at(0, -.036, 0, 0, Math.PI / 2)));
 }
 let gear = 0;
 function setGear(n) {
