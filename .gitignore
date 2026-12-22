@@ -1,0 +1,7 @@
+node_modules/
+# 내부 작업 메모(로컬에만 둔다)
+HANDOFF.md
+MODELING.md
+# 확인용 이미지와 예전 뷰어
+modeling/preview/
+web/viewer.html
